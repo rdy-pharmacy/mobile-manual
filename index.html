@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <title>레디영약국 명동점 · 현장 업무</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+  <style> body { -webkit-tap-highlight-color: transparent; } </style>
+</head>
+<body class="bg-slate-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    /* ---------------- DATA ---------------- */
+    const OPEN_ITEMS = [
+      { t: "기기·조명 전원 ON", d: "조명·에어컨(히터)·공기청정기, POS·환전기·면세기·스킨스캐너·정수기·사이니지 등 켜기" },
+      { t: "아침미팅 (10분)", d: "전일 매출 · 오늘 프로모션 · 관광객 이슈 · 칭찬 한마디" },
+      { t: "출입구·바닥 청결", d: "1F 입구 바닥 청결, 매트 정렬, 우천 시 우산비닐 비치" },
+      { t: "진열 정돈·먼지 청소", d: "매대·제품 먼지 닦기, 칼각 정렬·정면 로고 채움, 테마 POP 위치 확인" },
+      { t: "재고 확인", d: "담당 구역 진열 제품이 모자란지 확인, 부족하면 창고에서 가져와 진열" },
+      { t: "테스터·체험존 점검", d: "테스터 위생 상태 확인, 마르거나 오염 시 교체, 스킨랩 체험존 정돈" },
+      { t: "쇼핑바구니 및 리플렛 비치", d: "바구니 지정 위치에 비치, 리플렛 채워두기" },
+      { t: "소모품 보충", d: "정수기 컵 채우기, 쇼핑백·물티슈·알코올 스왑 등 소모품 보충" },
+    ];
+    const CLOSE_ITEMS = [
+      { t: "재고·창고 정돈", d: "진열 보충, 빈 박스 해체, 발주 필요 품목 메모" },
+      { t: "테스터 정리", d: "열린 테스터 위생 확인, 알코올 닦기, 라벨 오픈일 확인" },
+      { t: "정수기 물받이 세척", d: "정수기 물받이 분리해 세척 후 제자리에 끼우기" },
+      { t: "쓰레기·음료", d: "매장/창고/휴게실 쓰레기 비우기, 음료용기 정리" },
+      { t: "바닥·계단 정리", d: "눈에 띄는 이물·물기 제거 (전문 청소는 업체 담당)" },
+      { t: "인수인계 기록", d: "고객 피드백·특이사항·재고부족 품목 단톡방 기록" },
+      { t: "기기 전원 OFF", d: "사이니지→키오스크→POS→조명 순차 OFF (네트워크 허브 제외!)" },
+      { t: "보안 확인", d: "출입구 2중 잠금, CCTV 정상 녹화, 비상등 점등 확인" },
+    ];
+    const PHRASES = [
+      { sit: "입장 인사", ko: "안녕하세요, 레디영약국입니다", en: "Hello, welcome to Ready Young Pharmacy", zh: "你好，欢迎光临Ready Young药妆店", ja: "いらっしゃいませ、Ready Young薬局へようこそ" },
+      { sit: "바구니 제안", ko: "바구니 필요하세요?", en: "Would you like a shopping basket?", zh: "需要购物篮吗？", ja: "カゴをお使いになりますか？" },
+      { sit: "도움 제안", ko: "궁금하신 점 있으세요?", en: "Can I help you find anything?", zh: "请问需要帮忙吗？", ja: "何かお探しですか？" },
+      { sit: "가격 안내", ko: "이것은 [가격]원입니다", en: "This is [price] won", zh: "这个是[价格]韩元", ja: "こちらは[価格]ウォンです" },
+      { sit: "택스리펀", ko: "15,000원 이상 구매 시 2층에서 택스리펀 가능합니다", en: "Tax refund available on 2F for purchases over 15,000 won", zh: "满15000韩元可在2楼办理退税", ja: "15,000ウォン以上のお買い物で2階にて免税可能" },
+      { sit: "환전 안내", ko: "2층에서 환전 가능합니다 (달러/엔/위안)", en: "Money exchange is on 2F (USD/JPY/CNY)", zh: "2楼可换钱（美元/日元/人民币）", ja: "2階で両替可能（ドル・円・元）" },
+      { sit: "결제 수단", ko: "신용카드, 위챗페이, 알리페이 가능합니다", en: "We accept credit card, WeChat Pay, Alipay", zh: "接受信用卡、微信支付、支付宝", ja: "クレジットカード、WeChat Pay、Alipay使用可" },
+      { sit: "배웅", ko: "감사합니다, 또 오세요", en: "Thank you, please come again", zh: "谢谢光临，欢迎再来", ja: "ありがとうございました" },
+    ];
+    const SKIN = [
+      { ko: "여드름", en: "Acne", zh: "痘痘/粉刺", ja: "ニキビ" },
+      { ko: "주름", en: "Wrinkle", zh: "皱纹", ja: "シワ" },
+      { ko: "미백·기미", en: "Brightening/Dark spot", zh: "美白/斑点", ja: "美白/シミ" },
+      { ko: "모공", en: "Pore", zh: "毛孔", ja: "毛穴" },
+      { ko: "홍조·진정", en: "Redness/Soothing", zh: "红血丝/舒缓", ja: "赤み/鎮静" },
+      { ko: "각질·재생", en: "Exfoliation/Recovery", zh: "角质/修复", ja: "角質/再生" },
+      { ko: "보습·건조", en: "Moisture/Dryness", zh: "保湿/干燥", ja: "保湿/乾燥" },
+      { ko: "탄력", en: "Firming/Elasticity", zh: "紧致/弹力", ja: "ハリ/弾力" },
+    ];
+    const LANGS = [
+      { id: "ko", label: "한국어" },
+      { id: "en", label: "English" },
+      { id: "zh", label: "中文" },
+      { id: "ja", label: "日本語" },
+    ];
+    const PROMOS = [
+      { title: "예시) ○○브랜드 3만원↑ 구매", gift: "미니 토너 증정" },
+      { title: "예시) 5만원↑ 구매", gift: "쇼핑백 + 마스크팩 2매" },
+      { title: "예시) SNS 팔로우·리뷰 이벤트", gift: "샘플 파우치 증정" },
+    ];
+    const NOTES = [
+      "예시) ○○ 제품 재고 부족 — 입고 전까지 대체 제품 안내",
+      "예시) 신규 입고 브랜드 위치 안내",
+    ];
+    const ESCALATION = [
+      { lv: "L1", who: "직원 자체 해결", ex: "환불·교환(3만원↓), 제품 위치 안내", time: "즉시", tone: "bg-emerald-100 text-emerald-700 border-emerald-300" },
+      { lv: "L2", who: "파트장·관리약사", ex: "3만원↑ 환불, 제품 하자, 택스리펀 오류, 부작용", time: "10분 이내", tone: "bg-amber-100 text-amber-700 border-amber-300" },
+      { lv: "L3", who: "본사 에스컬레이션", ex: "법적 분쟁, 언론, 심각한 부작용, 도난·사고", time: "30분 이내", tone: "bg-red-100 text-red-700 border-red-300" },
+    ];
+    const QUICK_GUIDES = [
+      { emoji: "⚠️", title: "부작용·알레르기 문의", steps: ["즉시 관리약사 연결 (L2) — 임의 의학적 조언 금지", "구매 영수증 확보, 사용 기간·증상 기록", "심각 증상(호흡곤란·발진·의식저하)은 119 즉시", "이슈 내용 단톡방 기록"] },
+      { emoji: "🛡️", title: "도난 의심", steps: ["절대 직접 추궁·저지 금지 (법적 리스크)", "관리약사·파트장 즉시 보고 (L2)", "CCTV 확인 시점·위치 메모", "명백 시 경찰 112 신고 (파트장 판단)"] },
+      { emoji: "🔄", title: "환불·교환", steps: ["단순 변심(개봉 전): 7일 내 영수증 지참 시 전액 환불", "개봉 후 변심: 원칙적 환불 불가, 하자 주장 시 L2", "제품 하자: 사진+시리얼 기록 → 본사 CS팀", "외국인: 여권·영수증 필수, 택스리펀분 차감"] },
+    ];
+    const PRINCIPLES = [
+      "먼저 다가가 인사한다 — 고객이 직원을 찾기 전에 먼저 응대",
+      "이상 발견 시 즉시 공유 — 사진 + 단톡방 or 파트장 즉시 보고",
+      "큐레이션의 일관성 유지 — 진열·POP·응대는 본사 기준대로, 임의 변경 금지",
+    ];
+
+    /* ---------------- HELPERS ---------------- */
+    function todayStr() {
+      return new Date().toISOString().split("T")[0];
+    }
+    function loadCheck(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const d = JSON.parse(raw);
+          if (d.date === todayStr()) return d.checked || {};
+        }
+      } catch (e) {}
+      return {};
+    }
+    function saveCheck(key, checked) {
+      try {
+        localStorage.setItem(key, JSON.stringify({ date: todayStr(), checked: checked }));
+      } catch (e) {}
+    }
+
+    function Chevron(props) {
+      return (
+        <span
+          className="text-slate-300 text-xs inline-block"
+          style={{ transform: props.open ? "rotate(180deg)" : "none" }}
+        >▼</span>
+      );
+    }
+
+    /* ---------------- CHECKLIST ---------------- */
+    function Checklist(props) {
+      const items = props.items;
+      const storageKey = props.storageKey;
+      const [checked, setChecked] = useState(function () { return loadCheck(storageKey); });
+      const [openIdx, setOpenIdx] = useState(null);
+
+      useEffect(function () { saveCheck(storageKey, checked); }, [checked]);
+
+      function toggle(i) {
+        setChecked(function (p) {
+          const next = Object.assign({}, p);
+          next[i] = !next[i];
+          return next;
+        });
+      }
+      function reset() { setChecked({}); }
+
+      const done = Object.keys(checked).filter(function (k) { return checked[k]; }).length;
+      const pct = Math.round((done / items.length) * 100);
+      const allDone = done === items.length;
+
+      return (
+        <div className="pb-4">
+          <div className={props.accentSoft + " sticky top-0 z-10 rounded-2xl p-4 mb-3 shadow-sm"}>
+            <div className="flex justify-between items-center mb-2">
+              <span className="font-bold text-slate-700">{props.label}</span>
+              <button onClick={reset} className="flex items-center gap-1 text-xs text-slate-500 bg-white/70 px-2.5 py-1 rounded-full active:scale-95 transition">↺ 초기화</button>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 h-2.5 rounded-full bg-white/60 overflow-hidden">
+                <div className={props.accent + " h-full rounded-full transition-all duration-500"} style={{ width: pct + "%" }}></div>
+              </div>
+              <span className="text-sm font-bold text-slate-700 w-14 text-right">{done}/{items.length}</span>
+            </div>
+            {allDone ? <div className="mt-2 text-center text-sm font-semibold text-emerald-600">✨ 모든 항목 완료!</div> : null}
+          </div>
+
+          <div className="space-y-2">
+            {items.map(function (it, i) {
+              const isOn = !!checked[i];
+              const expanded = openIdx === i;
+              return (
+                <div key={i} className={"bg-white rounded-2xl shadow-sm overflow-hidden transition " + (isOn ? "opacity-70" : "")}>
+                  <div className="flex items-start gap-3 p-3.5">
+                    <button onClick={function () { toggle(i); }} className={"shrink-0 w-7 h-7 mt-0.5 rounded-lg border-2 flex items-center justify-center transition " + (isOn ? props.accent + " border-transparent" : "border-slate-300")}>
+                      {isOn ? <span className="text-white text-sm font-bold leading-none">✓</span> : null}
+                    </button>
+                    <div className="flex-1 min-w-0" onClick={function () { setOpenIdx(expanded ? null : i); }}>
+                      <div className="flex items-center justify-between">
+                        <span className={"font-semibold text-[15px] " + (isOn ? "line-through text-slate-400" : "text-slate-700")}>
+                          <span className="text-slate-300 mr-1.5">{i + 1}.</span>{it.t}
+                        </span>
+                        <Chevron open={expanded} />
+                      </div>
+                      <p className={"text-[13px] text-slate-500 mt-0.5 leading-snug " + (expanded ? "" : "line-clamp-1")}>{it.d}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    /* ---------------- SERVICE ---------------- */
+    function ServiceTab() {
+      const [lang, setLang] = useState("ko");
+      return (
+        <div className="pb-4">
+          <div className="flex gap-1 bg-white rounded-full p-1 shadow-sm mb-4 sticky top-0 z-10">
+            {LANGS.map(function (l) {
+              return (
+                <button key={l.id} onClick={function () { setLang(l.id); }} className={"flex-1 py-2 rounded-full text-[13px] font-semibold transition " + (lang === l.id ? "bg-gradient-to-r from-blue-600 to-sky-500 text-white shadow" : "text-slate-500")}>{l.label}</button>
+              );
+            })}
+          </div>
+
+          <h3 className="font-bold text-slate-700 mb-2 px-1">💬 상황별 표준 멘트</h3>
+          <div className="space-y-2 mb-6">
+            {PHRASES.map(function (p, i) {
+              return (
+                <div key={i} className="bg-white rounded-2xl p-3.5 shadow-sm">
+                  <div className="text-[11px] font-bold text-blue-600 bg-blue-50 inline-block px-2 py-0.5 rounded-full mb-1.5">{p.sit}</div>
+                  <p className="text-[15px] text-slate-700 font-medium leading-snug">{p[lang]}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          <h3 className="font-bold text-slate-700 mb-2 px-1">✨ 피부고민 키워드</h3>
+          <p className="text-[12px] text-slate-400 px-1 mb-2">이 단어만 알면 해당 솔루션존으로 안내 가능</p>
+          <div className="grid grid-cols-2 gap-2">
+            {SKIN.map(function (s, i) {
+              return (
+                <div key={i} className="bg-white rounded-xl p-3 shadow-sm">
+                  <div className="text-[15px] font-bold text-slate-700">{s.ko}</div>
+                  <div className="text-[13px] text-blue-600 mt-0.5">{s[lang === "ko" ? "en" : lang]}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    /* ---------------- INFO ---------------- */
+    function InfoTab() {
+      const [openGuide, setOpenGuide] = useState(null);
+      return (
+        <div className="pb-4 space-y-6">
+          <div>
+            <h3 className="font-bold text-slate-700 mb-2 px-1">오늘의 3가지 원칙</h3>
+            <div className="bg-gradient-to-br from-blue-600 to-sky-500 rounded-2xl p-4 shadow-md space-y-2.5">
+              {PRINCIPLES.map(function (p, i) {
+                return (
+                  <div key={i} className="flex gap-2.5 text-white">
+                    <span className="shrink-0 w-6 h-6 rounded-full bg-white/25 flex items-center justify-center text-sm font-bold">{i + 1}</span>
+                    <span className="text-[14px] leading-snug pt-0.5">{p}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-bold text-slate-700 mb-2 px-1">진행 중 프로모션·사은품</h3>
+            <p className="text-[12px] text-slate-400 px-1 mb-2">본사 공지에 따라 갱신 (변경 시 수정 요청)</p>
+            <div className="space-y-2">
+              {PROMOS.map(function (p, i) {
+                return (
+                  <div key={i} className="bg-white rounded-2xl p-3.5 shadow-sm flex items-center gap-3">
+                    <span className="text-lg">🎁</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-slate-700 text-[14px]">{p.title}</div>
+                      <div className="text-[13px] text-blue-600 mt-0.5">{p.gift}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-bold text-slate-700 mb-2 px-1">근무 참고사항</h3>
+            <div className="bg-white rounded-2xl p-3.5 shadow-sm space-y-2">
+              {NOTES.map(function (n, i) {
+                return (
+                  <div key={i} className="flex gap-2 text-[13px] text-slate-600 leading-snug">
+                    <span className="text-amber-500 shrink-0">•</span>
+                    <span>{n}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-bold text-slate-700 mb-2 px-1">이슈 대응 3단계</h3>
+            <div className="space-y-2">
+              {ESCALATION.map(function (e) {
+                return (
+                  <div key={e.lv} className={"rounded-2xl p-3.5 border-2 " + e.tone}>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="font-extrabold text-base">{e.lv} · {e.who}</span>
+                      <span className="text-[11px] font-bold bg-white/60 px-2 py-0.5 rounded-full">{e.time}</span>
+                    </div>
+                    <p className="text-[13px] leading-snug opacity-90">{e.ex}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-bold text-slate-700 mb-2 px-1">상황별 대응 가이드</h3>
+            <div className="space-y-2">
+              {QUICK_GUIDES.map(function (g, i) {
+                const expanded = openGuide === i;
+                return (
+                  <div key={i} className="bg-white rounded-2xl shadow-sm overflow-hidden">
+                    <button onClick={function () { setOpenGuide(expanded ? null : i); }} className="w-full flex items-center gap-2.5 p-3.5">
+                      <span className="text-lg">{g.emoji}</span>
+                      <span className="font-semibold text-slate-700 text-[15px] flex-1 text-left">{g.title}</span>
+                      <Chevron open={expanded} />
+                    </button>
+                    {expanded ? (
+                      <div className="px-4 pb-4 -mt-1 space-y-1.5">
+                        {g.steps.map(function (s, j) {
+                          return (
+                            <div key={j} className="flex gap-2 text-[13px] text-slate-600 leading-snug">
+                              <span className="text-slate-300 font-bold shrink-0">{j + 1}</span>
+                              <span>{s}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ---------------- APP ---------------- */
+    function App() {
+      const [tab, setTab] = useState("open");
+      const tabs = [
+        { id: "open", label: "오픈", emoji: "☀️" },
+        { id: "close", label: "마감", emoji: "🌙" },
+        { id: "service", label: "응대", emoji: "💬" },
+        { id: "info", label: "정보", emoji: "ℹ️" },
+      ];
+      const dateStr = new Date().toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" });
+
+      return (
+        <div className="min-h-screen bg-slate-50 flex flex-col" style={{ maxWidth: 480, margin: "0 auto" }}>
+          <div className="bg-gradient-to-r from-blue-700 to-sky-500 px-5 pt-5 pb-4 text-white shadow-md">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">📋</span>
+              <div>
+                <h1 className="text-lg font-extrabold leading-tight">레디영약국 명동 플래그쉽</h1>
+                <p className="text-[12px] text-white/80">현장 업무 체크 · {dateStr}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex-1 px-3 py-4 overflow-y-auto">
+            {tab === "open" ? <Checklist items={OPEN_ITEMS} storageKey="sop:open" accent="bg-amber-500" accentSoft="bg-amber-50" label="☀️ 오픈 체크 (10:00~11:30)" /> : null}
+            {tab === "close" ? <Checklist items={CLOSE_ITEMS} storageKey="sop:close" accent="bg-indigo-500" accentSoft="bg-indigo-50" label="🌙 마감 체크 (23:00~00:30)" /> : null}
+            {tab === "service" ? <ServiceTab /> : null}
+            {tab === "info" ? <InfoTab /> : null}
+          </div>
+
+          <div className="sticky bottom-0 bg-white border-t border-slate-100 px-2 py-1.5 flex" style={{ boxShadow: "0 -2px 10px rgba(0,0,0,0.04)" }}>
+            {tabs.map(function (t) {
+              const on = tab === t.id;
+              return (
+                <button key={t.id} onClick={function () { setTab(t.id); }} className="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition">
+                  <span className="text-xl" style={{ filter: on ? "none" : "grayscale(1) opacity(0.4)" }}>{t.emoji}</span>
+                  <span className={"text-[11px] font-semibold " + (on ? "text-blue-600" : "text-slate-400")}>{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
